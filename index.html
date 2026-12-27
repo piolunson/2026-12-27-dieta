@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dieta — podróż służbowa</title>
+  <meta name="description" content="Kalkulator diety krajowej i zagranicznej, ryczałtu za nocleg, dojazdów i kilometrówki. Stawki sfery budżetowej, kurs EBC do złotych.">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f1ea">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121418">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d4e89'/%3E%3Cpath d='M9 8h10.2a6.2 6.2 0 0 1 0 12.4H13.2V24H9V8zm4.2 3.2v6h5.6a3 3 0 0 0 0-6H13.2z' fill='white'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://api.frankfurter.dev">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#wynik">Przejdź do sumy</a>
+  <header class="top">
+    <p class="eyebrow">Podróż służbowa · stawki 2026</p>
+    <h1>Dieta</h1>
+    <p class="lede">Policz dietę, nocleg i dojazdy. Kraj albo zagranica — według rozporządzenia dla sfery budżetowej.</p>
+  </header>
+
+  <main>
+    <form id="form" autocomplete="off">
+      <div class="switch" role="radiogroup" aria-label="Rodzaj podróży">
+        <label><input type="radio" name="mode" value="kraj">Krajowa</label>
+        <label><input type="radio" name="mode" value="zagranica">Zagraniczna</label>
+      </div>
+
+      <div class="grid-2">
+        <label class="field"><span>Wyjazd</span>
+          <input id="start" type="datetime-local" required step="60">
+        </label>
+        <label class="field"><span>Powrót</span>
+          <input id="end" type="datetime-local" required step="60">
+        </label>
+      </div>
+      <p id="duration" class="hint"></p>
+
+      <div id="foreign-fields" hidden>
+        <label class="field"><span>Szukaj państwa</span>
+          <input id="filter" type="search" autocomplete="off" placeholder="np. Niemcy, Czechy, USA" enterkeyhint="search">
+        </label>
+        <label class="field"><span>Państwo docelowe</span>
+          <select id="country" size="6"></select>
+        </label>
+        <p id="country-rate" class="hint"></p>
+        <div id="city-wrap" hidden>
+          <label class="field"><span>Limit noclegu w USA</span>
+            <select id="city">
+              <option value="other">Pozostałe miasta — 200 USD</option>
+              <option value="nyc">Nowy Jork — 350 USD</option>
+              <option value="dc">Waszyngton — 300 USD</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <section>
+        <h2>Doby i posiłki</h2>
+        <p class="hint">Zaznacz bezpłatne posiłki w danej dobie podróży. W kraju procent liczy się od pełnych 45 zł. Za granicą — od diety należnej za tę dobę.</p>
+        <div id="periods"></div>
+      </section>
+
+      <section>
+        <h2>Noclegi</h2>
+        <p class="hint">Ryczałt należy się, gdy nie było bezpłatnego noclegu ani rachunku, a odpoczynek trwał co najmniej 6 godzin między 21:00 a 7:00. Za czas jazdy wybierz „Nie rozliczam”.</p>
+        <div id="nights"></div>
+        <button type="button" id="lump-all" class="ghost">Wstaw ryczałt przy wszystkich nocach</button>
+      </section>
+
+      <section>
+        <h2>Dojazdy</h2>
+        <div id="local-kraj">
+          <label class="check"><input id="local" type="checkbox"> <span>Komunikacja miejscowa — 9 zł za każdą rozpoczętą dobę</span></label>
+        </div>
+        <div id="local-zagr" hidden>
+          <label class="check"><input id="car" type="checkbox"> <span>Podróż samochodem, motocyklem albo motorowerem — bez ryczałtów dojazdowych</span></label>
+          <label class="field"><span>Dojazd na dworzec lub lotnisko</span>
+            <select id="station">
+              <option value="none">Nie rozliczam</option>
+              <option value="one">Jedna strona — 50% diety</option>
+              <option value="both">Obie strony — pełna dieta</option>
+            </select>
+          </label>
+          <p class="hint">Przy jednym miejscu noclegu. Kolejne miasta z noclegiem dolicz osobno: pełna dieta za obie strony albo połowa za jedną.</p>
+          <label class="check"><input id="local-z" type="checkbox"> <span>Komunikacja miejscowa — 10% diety za każdą rozpoczętą dobę</span></label>
+        </div>
+      </section>
+
+      <section>
+        <h2>Kilometrówka</h2>
+        <label class="check"><input id="km-on" type="checkbox"> <span>Prywatny pojazd, za zgodą pracodawcy</span></label>
+        <div id="km-fields" class="grid-2" hidden>
+          <label class="field"><span>Kilometry</span>
+            <input id="km" inputmode="decimal" placeholder="np. 180" autocomplete="off">
+          </label>
+          <label class="field"><span>Pojazd — limit stawki</span>
+            <select id="vehicle"></select>
+          </label>
+        </div>
+        <p class="hint">Rozporządzenie podaje górną granicę zwrotu, nie obowiązek płacenia maksimum. Auto elektryczne nie ma pojemności — nie ma dla niego osobnej stawki.</p>
+      </section>
+
+      <div class="actions">
+        <button type="button" id="save">Zapisz rozliczenie</button>
+        <button type="button" id="reset" class="ghost">Wyczyść formularz</button>
+      </div>
+    </form>
+
+    <aside class="summary" id="wynik">
+      <p class="eyebrow">Suma</p>
+      <p id="total" class="total" aria-live="polite">—</p>
+      <p id="extra" class="extra"></p>
+      <p id="fx" class="fx" aria-live="polite"></p>
+      <div id="breakdown"></div>
+      <ul id="warnings" class="warnings"></ul>
+      <div class="actions">
+        <button type="button" id="copy">Kopiuj rozliczenie</button>
+        <button type="button" id="fx-refresh" class="ghost">Odśwież kurs</button>
+      </div>
+      <p id="copy-note" class="hint" role="status"></p>
+      <details>
+        <summary>Jak to jest liczone</summary>
+        <div class="rules">
+          <p><strong>Kraj, do 24 godzin:</strong> poniżej 8 h dieta nie przysługuje, od 8 do 12 h połowa, ponad 12 h całość.</p>
+          <p><strong>Kraj, dłużej niż doba:</strong> pełna dieta za każdą dobę. Za niedokończoną: do 8 h połowa, powyżej 8 h całość.</p>
+          <p><strong>Zagranica:</strong> pełna dieta za każdą dobę. Za niedokończoną: do 8 h jedna trzecia, ponad 8 do 12 h połowa, ponad 12 h całość. Krótki wyjazd poniżej 8 h też daje jedną trzecią.</p>
+          <p><strong>Posiłki w kraju</strong> schodzą od pełnych 45 zł. <strong>Za granicą</strong> od diety za daną dobę; trzy posiłki zostawiają 25%.</p>
+          <p><strong>Nocleg za granicą bez rachunku</strong> to 25% limitu. W USA limit zależy od miasta: Nowy Jork 350 USD, Waszyngton 300 USD, reszta 200 USD.</p>
+        </div>
+      </details>
+    </aside>
+  </main>
+
+  <section class="sheet saves-wrap">
+    <h2>Zapisane w tej przeglądarce</h2>
+    <ul id="saves"></ul>
+  </section>
+
+  <footer>
+    <p>Stawki dla sfery budżetowej: rozporządzenie z 29 stycznia 2013 r. (t.j. Dz.U. 2023 poz. 2190). Dieta krajowa 45 zł od 1 stycznia 2023 r. Diety zagraniczne od 29 listopada 2022 r. — bez zmiany ogłoszonej w Dzienniku Ustaw do grudnia 2026. Kilometrówka od 17 stycznia 2023 r. Prywatna firma może płacić inaczej. To nie jest porada prawna.</p>
+  </footer>
+  <script type="module" src="script.js"></script>
+</body>
+</html>
